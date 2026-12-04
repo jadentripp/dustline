@@ -3,7 +3,8 @@
   <head>
     <meta charset="utf-8">
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-    <title>Unity Web Player | Dustline: Cinder Crossing</title>
+    <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Dustline: Cinder Crossing</title>
     <link rel="shortcut icon" href="TemplateData/favicon.ico">
     <link rel="stylesheet" href="TemplateData/style.css">
   </head>
@@ -17,6 +18,7 @@
             <div id="unity-progress-bar-empty">
               <div id="unity-progress-bar-full"></div>
             </div>
+            <div id="unity-loading-text">DUSTLINE: CINDER CROSSING — LOADING 0%</div>
           </div>
         </div>
       </div>
@@ -72,14 +74,13 @@
 
         companyName: "Dustline",
         productName: "Dustline: Cinder Crossing",
-        productVersion: "0.1.0",
+        productVersion: "0.2.0",
         showBanner: unityShowBanner,
-        // errorHandler: function(err, url, line) {
-        //    alert("error " + err + " occurred at line " + line);
-        //    // Return 'true' if you handled this error and don't want Unity
-        //    // to process it further, 'false' otherwise.
-        //    return true;
-        // },
+        errorHandler: function(err, url, line) {
+          if (err && String(err).indexOf("WrongDocumentError") !== -1) return true;
+          console.error("Unity WebGL error:", err, url, line);
+          return true;
+        },
       };
 
       // By default, Unity keeps WebGL canvas render target size matched with
@@ -99,49 +100,37 @@
       // expected to change.
 
       if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
-        // Mobile device style: fill the whole browser client area with the game canvas:
-
-        var meta = document.createElement('meta');
-        meta.name = 'viewport';
-        meta.content = 'width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, shrink-to-fit=yes';
-        document.getElementsByTagName('head')[0].appendChild(meta);
         document.querySelector("#unity-container").className = "unity-mobile";
         canvas.className = "unity-mobile";
-
-        // To lower canvas resolution on mobile devices to gain some
-        // performance, uncomment the following line:
-        // config.devicePixelRatio = 1;
-
-
+        config.devicePixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
       } else {
-        // Desktop style: Render the game canvas container in a window that can be maximized to fullscreen:
-        fullscreenContainer.style.width = "1280px";
-        fullscreenContainer.style.height = "720px";
+        fullscreenContainer.style.width = "100%";
+        fullscreenContainer.style.height = "100%";
+        config.devicePixelRatio = Math.min(window.devicePixelRatio || 1, 2);
       }
-
 
       var script = document.createElement("script");
       script.src = loaderUrl;
       script.onload = () => {
         const loadingContainer = document.querySelector("#unity-loading-container");
         const progressBarFull = document.querySelector("#unity-progress-bar-full");
+        const loadingText = document.querySelector("#unity-loading-text");
 
         createUnityInstance(canvas, config, (progress) => {
           if (progress < 1) {
             loadingContainer.style.display = "block";
             progressBarFull.style.width = 100 * progress + "%";
+            if (loadingText) loadingText.textContent = "DUSTLINE: CINDER CROSSING — LOADING " + Math.round(progress * 100) + "%";
           } else {
             loadingContainer.style.display = "none";
           }
         }).then((unityInstance) => {
-                document.querySelector("#unity-fullscreen-button").onclick = () => {
-                  unityInstance.SetFullscreen(1);
-                };
-
-              }).catch((message) => {
-                alert(message);
-              });
-            };
+          const fsBtn = document.querySelector("#unity-fullscreen-button");
+          if (fsBtn) fsBtn.onclick = () => unityInstance.SetFullscreen(1);
+        }).catch((message) => {
+          console.error(message);
+        });
+      };
 
       document.body.appendChild(script);
 
